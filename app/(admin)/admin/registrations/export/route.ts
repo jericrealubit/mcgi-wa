@@ -64,7 +64,13 @@ export async function GET(request: Request) {
   const url = new URL(request.url)
   const filters = parseFilters(Object.fromEntries(url.searchParams))
 
-  const { data, error } = await registrationsQuery(supabase, filters)
+  // `count: exact` so we can tell "5,000 rows matched" from "5,000 rows is all
+  // we were allowed to fetch". Without it a capped export is indistinguishable
+  // from a complete one, and the person reconciling attendance silently works
+  // from a short list.
+  const { data, count, error } = await registrationsQuery(supabase, filters, {
+    count: true,
+  })
     .range(0, EXPORT_MAX_ROWS - 1)
     .returns<RegistrationDetailsRow[]>()
 
@@ -75,8 +81,34 @@ export async function GET(request: Request) {
     })
   }
 
-  const csv = toCsv((data ?? []).map(toExportRow), HEADERS)
-  const filename = `registrations-${new Date().toISOString().slice(0, 10)}.csv`
+  const rows = data ?? []
+
+  // A null count means PostgREST didn't give us one. Hitting the ceiling exactly
+  // is then indistinguishable from a full result, so treat it as truncated —
+  // over-warning costs a line of text, under-warning costs missing rows.
+  const total = count ?? null
+  const truncated = total === null ? rows.length === EXPORT_MAX_ROWS : total > rows.length
+
+  const exportRows = rows.map(toExportRow)
+
+  if (truncated) {
+    // A trailing data row, not a header: nobody opening this in Excel sees
+    // response headers, and a note above the table would scroll out of sight.
+    exportRows.push({
+      member:
+        total === null
+          ? `EXPORT TRUNCATED — only the first ${rows.length} rows are included. Narrow the filters and export again.`
+          : `EXPORT TRUNCATED — showing ${rows.length} of ${total} matching registrations. Narrow the filters and export again.`,
+    })
+  }
+
+  const csv = toCsv(exportRows, HEADERS)
+  const date = new Date().toISOString().slice(0, 10)
+  // The filename survives being saved, emailed and re-opened; the row inside
+  // can be sorted away. Say it in both places.
+  const filename = truncated
+    ? `registrations-${date}-truncated.csv`
+    : `registrations-${date}.csv`
 
   return new Response(csv, {
     headers: {

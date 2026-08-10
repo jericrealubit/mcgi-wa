@@ -35,10 +35,10 @@ const EOL = "\r\n"
  * gets it executed on the reviewing staff member's machine. Prefixing an
  * apostrophe forces the spreadsheet to treat the cell as literal text.
  *
- * Tab and CR are included because leading whitespace is stripped before the
- * formula check runs in some spreadsheet apps, which would re-expose `=`.
+ * Space, tab and CR are included because leading whitespace is stripped before
+ * the formula check runs in some spreadsheet apps, which would re-expose `=`.
  */
-const FORMULA_TRIGGER = /^[=+\-@\t\r]/
+const FORMULA_TRIGGER = /^[=+\-@\t\r ]/
 
 /** RFC 4180 §2.6/§2.7, plus leading/trailing spaces that a reader would eat. */
 function needsQuoting(text: string): boolean {

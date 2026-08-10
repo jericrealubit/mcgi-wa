@@ -248,6 +248,29 @@ export async function updateMember(
     }
   }
 
+  // `deacon_groups` has no FK to profiles.role, so a demotion out of deacon
+  // leaves assignments that nothing displays and that silently restore
+  // oversight if the person is ever promoted back. Same rule as
+  // setMemberRole() in /admin/roles/actions.ts, and deliberately duplicated
+  // rather than shared: each screen's action stays self-contained.
+  //
+  // Deliberately BEFORE the role update, for the same reason as there. Clearing
+  // first and then failing the update leaves a deacon with no groups — loud,
+  // because /admin/roles flags exactly that. Updating first and then failing the
+  // delete leaves an invisible orphan that reactivates on a later promotion.
+  const clearsAssignments = update.role !== undefined && current.role === "deacon"
+
+  if (clearsAssignments) {
+    const { error: cleanupError } = await supabase
+      .from("deacon_groups")
+      .delete()
+      .eq("deacon_id", id)
+
+    if (cleanupError) {
+      return { ok: false, message: describePostgresError(cleanupError) }
+    }
+  }
+
   const { data: updated, error: writeError } = await supabase
     .from("profiles")
     .update(update)
@@ -273,8 +296,19 @@ export async function updateMember(
 
   revalidatePath("/admin/members")
 
+  // The deacon assignment section on /admin/roles is now one row lighter, and
+  // it is the only screen that renders those rows.
+  if (clearsAssignments) {
+    revalidatePath("/admin/roles")
+  }
+
   if (update.role !== undefined) {
-    return { ok: true, message: `Role changed to ${ROLE_LABELS[update.role]}.` }
+    return {
+      ok: true,
+      message: clearsAssignments
+        ? `Role changed to ${ROLE_LABELS[update.role]}. Their group assignments were removed.`
+        : `Role changed to ${ROLE_LABELS[update.role]}.`,
+    }
   }
 
   if ("group_id" in update) {
