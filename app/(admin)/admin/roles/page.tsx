@@ -138,10 +138,12 @@ export default async function RolesPage({
 
   // Anyone already in the table above is dropped: two live role selects for
   // one person, side by side, is a way to lose track of what you just changed.
-  const searchRows = (searchResult?.data ?? []).filter(
-    (row) => !staffIds.has(row.id)
-  )
+  const searchMatches = searchResult?.data ?? []
+  const searchRows = searchMatches.filter((row) => !staffIds.has(row.id))
   const searchFailed = Boolean(searchResult?.error)
+  // Counted before the staff filter above: the cap applies to what the query
+  // returned, not to what survived being de-duplicated against the table.
+  const searchTruncated = searchMatches.length === SEARCH_LIMIT
 
   const deacons = staff.filter((row) => row.role === "deacon")
 
@@ -365,6 +367,13 @@ export default async function RolesPage({
                 </Table>
               </div>
             )}
+
+            {searchTruncated ? (
+              <p className="text-sm text-muted-foreground">
+                Showing the first {SEARCH_LIMIT}. Narrow the search to find
+                anyone not listed.
+              </p>
+            ) : null}
           </div>
         ) : null}
       </section>
