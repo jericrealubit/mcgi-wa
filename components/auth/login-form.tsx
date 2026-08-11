@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { publicEnv } from "@/lib/env"
 import { createClient } from "@/lib/supabase/client"
 
 /** Mirrors the response of /api/auth/check-email — keep them in step. */
@@ -87,7 +88,15 @@ export function LoginForm({ next }: { next?: string }) {
       }
 
       const supabase = createClient()
-      const callback = new URL("/auth/callback", window.location.origin)
+
+      // Prefer the configured canonical origin over whatever host happens to
+      // be serving this page. Supabase ignores an emailRedirectTo that isn't
+      // in its Redirect URLs allow list and silently falls back to the project
+      // Site URL — which is how a production link ends up pointing at
+      // localhost. One canonical value means one allow-list entry.
+      const origin =
+        publicEnv.NEXT_PUBLIC_SITE_URL ?? window.location.origin
+      const callback = new URL("/auth/callback", origin)
       if (next) callback.searchParams.set("next", next)
 
       const { error: otpError } = await supabase.auth.signInWithOtp({
