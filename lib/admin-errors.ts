@@ -35,6 +35,22 @@ const GUARD_COPY: Record<string, string> = {
     "Sign-in links are managed automatically and can't be edited.",
   insufficient_role_to_create_privileged_profile:
     "Only a super admin can create a privileged account.",
+  // 0003_member_signup.sql
+  insufficient_role_to_change_status:
+    "Only an admin can approve or reject an application.",
+  insufficient_role_to_create_active_profile:
+    "Only staff can create a member directly.",
+  insufficient_role_to_approve_signup:
+    "Only an admin can approve or reject an application.",
+  public_digital_id_required:
+    "Give them a member ID from their physical card before approving.",
+  // 0004. The likely cause is a scanned card that belongs to someone already
+  // on the roll, so the copy says what that means rather than "duplicate key".
+  public_digital_id_taken:
+    "That member ID already belongs to someone else — they may already be a member. Check the card before approving.",
+  signup_not_pending:
+    "That application has already been dealt with. Refresh to see where it landed.",
+  signup_not_found: "That application could not be found.",
 }
 
 function readError(error: unknown): { message: string; code: string } {

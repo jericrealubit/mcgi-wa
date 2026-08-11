@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server"
 
 import { safeNextPath } from "@/lib/auth"
+import { isStaff } from "@/lib/roles"
 import { createClient } from "@/lib/supabase/server"
+import type { ProfileRow } from "@/lib/types/database"
 
 /**
  * Magic-link landing point: exchange the one-time code for a session, then
@@ -41,7 +43,21 @@ export async function GET(request: NextRequest) {
   if (linkError) return errorRedirect(request, "link_failed")
   if (!profileId) return errorRedirect(request, "no_profile")
 
+  // Where "home" is depends on who they are. Sending everyone to /admin was
+  // fine while only staff had accounts; now a member signing in would be
+  // bounced by requireStaff() to /no-access, having done nothing wrong.
+  //
+  // Read through the anon-key client, so RLS ("member reads own profile")
+  // applies — this returns the caller's own role or nothing.
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", profileId)
+    .maybeSingle<Pick<ProfileRow, "role">>()
+
+  const home = isStaff(profile?.role) ? "/admin" : "/dashboard"
+
   return NextResponse.redirect(
-    new URL(next ?? "/admin", request.nextUrl.origin)
+    new URL(next ?? home, request.nextUrl.origin)
   )
 }

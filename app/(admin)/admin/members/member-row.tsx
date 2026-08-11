@@ -39,9 +39,21 @@ import {
 } from "@/components/ui/select"
 import { TableCell, TableRow } from "@/components/ui/table"
 import { ROLE_LABELS, ROLE_RANK } from "@/lib/roles"
-import type { AppRole } from "@/lib/types/database"
+import type { AppRole, ProfileStatus } from "@/lib/types/database"
 
 import { updateMember, type MemberActionResult } from "./actions"
+
+/**
+ * Shown in place of the member ID for a row that isn't a real member yet.
+ * `active` is absent on purpose — those rows render their ID instead.
+ */
+const STATUS_BADGE: Record<
+  Exclude<ProfileStatus, "active">,
+  { label: string; variant: "warning" | "destructive" }
+> = {
+  pending: { label: "Pending approval", variant: "warning" },
+  rejected: { label: "Rejected", variant: "destructive" },
+}
 
 /**
  * One row of the members table, with its edit controls.
@@ -60,7 +72,10 @@ import { updateMember, type MemberActionResult } from "./actions"
 
 export type MemberListItem = {
   id: string
-  publicDigitalId: string
+  /** Null while `status` is pending — staff assign it at approval (0003). */
+  publicDigitalId: string | null
+  /** Anything but `active` is shown as a badge instead of a member ID. */
+  status: ProfileStatus
   firstName: string
   lastName: string
   mobileNumber: string | null
@@ -181,8 +196,20 @@ export function MemberRow({
     <TableRow>
       <TableCell className="py-3 font-medium">{fullName || "—"}</TableCell>
 
+      {/*
+        A member ID and a status badge share this cell because they answer the
+        same question — "is this a real member?" — and a row can only ever show
+        one of them: profiles_active_needs_digital_id guarantees an active
+        member has an ID, and only a non-active row can be missing one.
+      */}
       <TableCell className="py-3 font-mono text-xs">
-        {member.publicDigitalId}
+        {member.status === "active" ? (
+          (member.publicDigitalId ?? "—")
+        ) : (
+          <Badge variant={STATUS_BADGE[member.status].variant}>
+            {STATUS_BADGE[member.status].label}
+          </Badge>
+        )}
       </TableCell>
 
       <TableCell className="py-3 whitespace-nowrap text-muted-foreground">

@@ -154,6 +154,11 @@ export async function checkIn(input: CheckInInput): Promise<CheckInResult> {
   const { data: member, error: memberError } = await supabase
     .from("profiles")
     .select("id, first_name, last_name")
+    // Only real members can be checked in. A pending /signup applicant has a
+    // null public_digital_id and so could never match the filter below anyway,
+    // but stating it keeps this agreeing with the status filter the two
+    // anonymous registration RPCs got in 0003.
+    .eq("status", "active")
     // Case-insensitive equality, matching the lower(public_digital_id) unique
     // index. Safe as a LIKE because the schema above rules out % and _.
     .ilike("public_digital_id", publicDigitalId)

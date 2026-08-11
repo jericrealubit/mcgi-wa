@@ -18,12 +18,13 @@ export type SiteNavItem = {
  * with no surgery on the header itself. Same shape as ADMIN_NAV_ITEMS in
  * components/admin/admin-nav.tsx.
  *
- * Deliberately no hamburger menu: two links fit on a 320px screen, and a menu
- * that hides two items behind a tap is worse than showing them. Revisit when
- * this list passes four.
+ * Deliberately no hamburger menu: these fit on a 320px screen, and a menu that
+ * hides two items behind a tap is worse than showing them. With "Staff" below
+ * that is three visible links — revisit when this list passes four.
  */
 export const SITE_NAV_ITEMS: readonly SiteNavItem[] = [
   { href: "/events", label: "Events" },
+  { href: "/signup", label: "Join" },
 ]
 
 function isActive(pathname: string, href: string) {

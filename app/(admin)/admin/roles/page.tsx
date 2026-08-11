@@ -55,6 +55,16 @@ type StaffRow = Pick<
 
 type GroupSummary = Pick<GroupRow, "id" | "group_number" | "group_name">
 
+/**
+ * `public_digital_id` became nullable in 0003 (pending applicants have none),
+ * but both queries here are restricted to active members and
+ * profiles_active_needs_digital_id guarantees those have one. This satisfies
+ * the type; it is not expected to render.
+ */
+function memberIdLabel(value: string | null): string {
+  return value ?? "—"
+}
+
 function parseSearch(raw: string | string[] | undefined): string {
   const value = Array.isArray(raw) ? raw[0] : raw
   if (!value) return ""
@@ -83,6 +93,7 @@ export default async function RolesPage({
   const staffQuery = supabase
     .from("profiles")
     .select(PROFILE_COLUMNS)
+    .eq("status", "active")
     .neq("role", "member")
     .order("role", { ascending: false })
     .order("last_name", { ascending: true })
@@ -101,10 +112,16 @@ export default async function RolesPage({
     .returns<DeaconGroupRow[]>()
 
   // `search` is sanitised above; nothing in it can escape the or(...) list.
+  //
+  // Restricted to active members: a pending row from /signup carries
+  // role = 'member', so without this an unapproved applicant would surface here
+  // and could be granted a staff role — an approval by the back door, skipping
+  // /admin/signups and never being assigned a member ID.
   const searchQuery = search
     ? supabase
         .from("profiles")
         .select(PROFILE_COLUMNS)
+        .eq("status", "active")
         .or(
           `first_name.ilike.%${search}%,last_name.ilike.%${search}%,public_digital_id.ilike.%${search}%`
         )
@@ -150,7 +167,7 @@ export default async function RolesPage({
   const deaconSummaries: DeaconSummary[] = deacons.map((row) => ({
     id: row.id,
     name: `${row.first_name} ${row.last_name}`,
-    publicDigitalId: row.public_digital_id,
+    publicDigitalId: memberIdLabel(row.public_digital_id),
     groupIds: assignments
       .filter((assignment) => assignment.deacon_id === row.id)
       .map((assignment) => assignment.group_id),
@@ -293,7 +310,7 @@ export default async function RolesPage({
                       key={row.id}
                       profileId={row.id}
                       memberName={`${row.first_name} ${row.last_name}`}
-                      publicDigitalId={row.public_digital_id}
+                      publicDigitalId={memberIdLabel(row.public_digital_id)}
                       groupLabel={
                         row.group_id
                           ? (groupShortLabels.get(row.group_id) ?? null)
@@ -352,7 +369,7 @@ export default async function RolesPage({
                           key={row.id}
                           profileId={row.id}
                           memberName={`${row.first_name} ${row.last_name}`}
-                          publicDigitalId={row.public_digital_id}
+                          publicDigitalId={memberIdLabel(row.public_digital_id)}
                           groupLabel={
                             row.group_id
                               ? (groupShortLabels.get(row.group_id) ?? null)

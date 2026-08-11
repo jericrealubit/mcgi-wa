@@ -9,11 +9,12 @@ import {
   LayoutDashboard,
   ScanLine,
   ShieldCheck,
+  UserPlus,
   Users,
   type LucideIcon,
 } from "lucide-react"
 
-import { SignOutButton } from "@/components/admin/sign-out-button"
+import { SignOutButton } from "@/components/auth/sign-out-button"
 import { ROLE_LABELS, roleAtLeast } from "@/lib/roles"
 import type { AppRole } from "@/lib/types/database"
 import { cn } from "@/lib/utils"
@@ -68,6 +69,15 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     label: "Members",
     icon: Users,
     minRole: "group_servant",
+  },
+  {
+    href: "/admin/signups",
+    label: "Applications",
+    icon: UserPlus,
+    // Admin, not group_servant: a pending application has no group, and
+    // oversees_group(null) is true only for admin and super_admin, so nobody
+    // below that can see the rows the screen is made of.
+    minRole: "admin",
   },
   {
     href: "/admin/events",

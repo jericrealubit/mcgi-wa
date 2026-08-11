@@ -14,9 +14,10 @@ import { createServerClient } from "@supabase/ssr";
  * server and, when it refreshes, `setAll` writes the new cookies onto the
  * response we return.
  *
- * The unauthenticated /admin redirect below is UX, NOT security. It only reads
- * a cookie — no role is checked here. The real gate is requireStaff() in the
- * /admin layout, backed by RLS in Postgres.
+ * The unauthenticated redirect below is UX, NOT security. It only reads a
+ * cookie — no role is checked here, and it cannot tell a member from an admin.
+ * The real gates are requireStaff() in the /admin layout and requireRole() in
+ * the /dashboard layout, backed by RLS in Postgres.
  */
 export default async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -46,7 +47,11 @@ export default async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user && request.nextUrl.pathname.startsWith("/admin")) {
+  const gated =
+    request.nextUrl.pathname.startsWith("/admin") ||
+    request.nextUrl.pathname.startsWith("/dashboard");
+
+  if (!user && gated) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";

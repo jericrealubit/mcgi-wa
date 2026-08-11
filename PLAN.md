@@ -152,7 +152,8 @@ Both return `null` below 9 digits, which is what stops a member ID like `M210604
 | Event scope | Multi-event from day one — `events` catalog + `registrations` junction |
 | Role model | Scoped hierarchy (see §6) |
 | Payment | Manual. Member picks paid / pay later; "paid" is recorded as `pending_verification` until a secretary+ confirms |
-| Unknown ID at registration | Blocked — "please see a group servant". No guest self-enrolment |
+| Unknown ID at registration | Blocked — "please see a group servant". No guest self-enrolment *into an event* |
+| Becoming a member | Self-service application at `/signup` → `status = 'pending'` → an admin approves at `/admin/signups` and assigns the member ID. Revised in 0003; see §12 |
 | Lookup privacy | Turnstile + per-IP rate limit (12 attempts / 10 min, sliding window) |
 | Auth for registration | None. The whole scan-and-register flow is anonymous |
 
@@ -305,6 +306,28 @@ npx supabase gen types typescript --project-id <id> > lib/types/database.ts
 ## 11. Open questions
 
 - Payment gateway (PayMongo / GCash) if manual collection stops scaling
-- Whether members should get accounts and a "my registrations" dashboard
 - Offline/queued registration if the venue has no signal
 - What the next MCGI WA feature is, so `profiles` and `groups` can absorb it without a rewrite
+
+*Resolved:* whether members get accounts and a "my registrations" dashboard — yes, see §12.
+
+---
+
+## 12. Member accounts (migration 0003)
+
+Answers the §11 question and revises the §5 enrolment rule. Two additions:
+
+**`/signup` → `/admin/signups`.** Anyone may apply to join. `submit_member_signup()` (SECURITY DEFINER, granted to `service_role` only, reached solely through the rate-limited `/api/signup`) writes a profile with `status = 'pending'`, `role = 'member'`, and no member ID, group, or auth binding — the caller has no parameter for any of them, because those five columns are precisely what an approval grants. An admin approves at `/admin/signups`, which calls `approve_member_signup()` to set status, member ID, church ID, group and role in one statement.
+
+**`/dashboard`.** The `(member)` route group: their registrations with payment and check-in state, open events, editable contact details, and their member ID as a scannable QR. `/auth/callback` now routes staff to `/admin` and everyone else here, so a member signing in no longer dead-ends on `/no-access`.
+
+Four invariants hold this together — change any of them and the rest stop being true:
+
+1. **`public_digital_id` is nullable, but only for non-active rows.** `profiles_active_needs_digital_id` restores the old NOT NULL for anyone who is actually a member.
+2. **`status` is a privilege column.** It is guarded by `guard_profile_privileges()` alongside `role`, `group_id`, `auth_user_id` and `public_digital_id`. Without that, "member updates own contact info" — RLS only checks *the row is mine* — lets a pending applicant `update profiles set status = 'active'` through PostgREST and admit themselves.
+3. **Both anonymous registration RPCs filter `status = 'active'`.** A pending applicant has no member ID, but the normalise trigger still fills `mobile_normalized`, so without the filter they could register for a paid event by typing their own phone number.
+4. **`/signup` returns the same response for a duplicate as for a new application.** `email` and `mobile_normalized` are both UNIQUE; a distinguishable error would make the form a membership oracle, the same failure the uniform 404 on `/api/lookup` exists to prevent.
+
+`shouldCreateUser` on the login form is now `true`. It has to be — Supabase will not send a link to an address with no `auth.users` row, which is every newly approved member. `link_auth_user()` remains the real gate: it returns null unless a profile matches the verified email, so an auth user with no profile can read nothing.
+
+One consequence worth remembering: RLS policies are **OR'd**, so a staff member satisfies both "member reads own registrations" and "staff reads scoped registrations". Every read under `/dashboard` therefore filters on the caller's own id explicitly — the opposite of the rule for `/admin` screens (§8.3), and deliberately so.

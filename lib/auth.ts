@@ -19,7 +19,16 @@ import type { AppRole, ProfileRow } from "@/lib/types/database"
 /** The slice of the profile the admin shell needs on every request. */
 export type SessionProfile = Pick<
   ProfileRow,
-  "id" | "first_name" | "last_name" | "role" | "group_id" | "email"
+  | "id"
+  | "first_name"
+  | "last_name"
+  | "role"
+  | "group_id"
+  | "email"
+  // Needed by the member shell, which shows an "awaiting approval" panel rather
+  // than a dashboard to anyone who is not yet an active member (0003).
+  | "status"
+  | "public_digital_id"
 >
 
 export type SessionContext = {
@@ -28,7 +37,8 @@ export type SessionContext = {
   profile: SessionProfile
 }
 
-const PROFILE_COLUMNS = "id, first_name, last_name, role, group_id, email"
+const PROFILE_COLUMNS =
+  "id, first_name, last_name, role, group_id, email, status, public_digital_id"
 
 async function readOwnProfile(
   supabase: SupabaseClient,

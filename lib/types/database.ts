@@ -13,6 +13,16 @@ export type AppRole =
   | "admin"
   | "super_admin"
 
+/**
+ * Lifecycle of a profile row.
+ *
+ * `pending` is a self-submitted application from /signup that no staff member
+ * has looked at yet. Nothing in the product treats a pending row as a member:
+ * both anonymous registration RPCs filter to `active`, so an applicant cannot
+ * register for an event until an admin approves them.
+ */
+export type ProfileStatus = "pending" | "active" | "rejected"
+
 export type EventStatus = "draft" | "open" | "closed"
 
 export type PaymentStatus =
@@ -37,8 +47,14 @@ export interface ProfileRow {
   id: string
   /** null until the member first signs in and link_auth_user() binds them */
   auth_user_id: string | null
-  /** Value inside the member's physical ID QR code, e.g. "M21060436E" */
-  public_digital_id: string
+  /**
+   * Value inside the member's physical ID QR code, e.g. "M21060436E".
+   *
+   * Null only while `status` is `pending` — staff assign it at approval. The
+   * `profiles_active_needs_digital_id` CHECK enforces that, so any active
+   * member is guaranteed to have one.
+   */
+  public_digital_id: string | null
   church_id: string
   first_name: string
   last_name: string
@@ -49,7 +65,19 @@ export interface ProfileRow {
   mobile_normalized: string | null
   email: string | null
   home_address: string | null
+  /** Nullable: most records predate the field and it is never required. */
+  baptism_date: string | null
+  /**
+   * Member ID an applicant scanned off their own card at /signup.
+   *
+   * UNVERIFIED user input, and not unique. Never match on it and never grant
+   * anything from it — it exists so staff can see what was claimed while they
+   * fill in the real `public_digital_id`, and approve_member_signup() clears it.
+   */
+  claimed_digital_id: string | null
   role: AppRole
+  /** Only an admin may change this — see guard_profile_privileges(). */
+  status: ProfileStatus
   created_at: string
   updated_at: string
 }

@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Lock } from "lucide-react"
 
@@ -48,11 +49,27 @@ export default async function NoAccessPage() {
               your role, then sign in again.
             </p>
 
-            <form action={signOut}>
-              <Button type="submit" variant="outline" size="lg">
-                Sign out
+            {/*
+              This used to be a dead end — the only way out was to sign out. A
+              member has their own area now, so offer it: they arrived here
+              because /admin isn't theirs, not because nothing is.
+            */}
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button size="lg" render={<Link href="/dashboard" />}>
+                Go to my account
               </Button>
-            </form>
+
+              <form action={signOut}>
+                <Button
+                  type="submit"
+                  variant="outline"
+                  size="lg"
+                  className="w-full"
+                >
+                  Sign out
+                </Button>
+              </form>
+            </div>
           </CardContent>
         </Card>
       </div>

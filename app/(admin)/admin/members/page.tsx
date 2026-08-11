@@ -52,16 +52,23 @@ const SEARCH_DISALLOWED = /[^A-Za-z0-9 .'+-]/g
 
 /**
  * Named explicitly so a column added to `profiles` later does not silently
- * start flowing into the admin UI. `groups(...)` is the embedded to-one
- * relation through profiles.group_id.
+ * start flowing into the admin UI.
+ *
+ * The `!profiles_group_id_fkey` is required, not decoration. There are two
+ * paths from profiles to groups — the direct FK on profiles.group_id, and the
+ * many-to-many through deacon_groups — so a bare `groups(...)` is ambiguous
+ * and PostgREST refuses the whole query with PGRST201 rather than guessing.
+ * The screen then renders an error and no rows at all. Naming the constraint
+ * picks the to-one relation.
  */
 const MEMBER_COLUMNS =
-  "id, public_digital_id, first_name, last_name, mobile_number, email, home_address, role, group_id, groups(group_number, group_name)"
+  "id, public_digital_id, status, first_name, last_name, mobile_number, email, home_address, role, group_id, groups!profiles_group_id_fkey(group_number, group_name)"
 
 type MemberRecord = Pick<
   ProfileRow,
   | "id"
   | "public_digital_id"
+  | "status"
   | "first_name"
   | "last_name"
   | "mobile_number"
@@ -131,6 +138,7 @@ function toMemberItem(row: MemberRecord): MemberListItem {
   return {
     id: row.id,
     publicDigitalId: row.public_digital_id,
+    status: row.status,
     firstName: row.first_name,
     lastName: row.last_name,
     mobileNumber: row.mobile_number,
