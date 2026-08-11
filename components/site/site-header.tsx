@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
+import { ThemeToggle } from "@/components/theme-toggle"
 import { cn } from "@/lib/utils"
 
 export type SiteNavItem = {
@@ -13,14 +14,18 @@ export type SiteNavItem = {
 /**
  * Public navigation, in order.
  *
- * An array rather than hand-placed links because announcements, groups, and a
- * member area are all planned — each becomes one entry here plus a route,
- * with no surgery on the header itself. Same shape as ADMIN_NAV_ITEMS in
+ * An array rather than hand-placed links because announcements, groups, and
+ * more member pages are all planned — each becomes one entry here plus a
+ * route, with no surgery on the header itself. Same shape as ADMIN_NAV_ITEMS in
  * components/admin/admin-nav.tsx.
  *
- * Deliberately no hamburger menu: these fit on a 320px screen, and a menu that
- * hides two items behind a tap is worse than showing them. With "Staff" below
- * that is three visible links — revisit when this list passes four.
+ * These are places on the site. "Sign in" is deliberately NOT one of them — it
+ * is an account action, and the header keeps the two apart (see below).
+ *
+ * Still deliberately no hamburger menu: a menu that hides two items behind a
+ * tap is worse than showing them. On a 320px screen the bar wraps to a second
+ * line instead, which costs a few pixels and hides nothing. Revisit when this
+ * list passes four.
  */
 export const SITE_NAV_ITEMS: readonly SiteNavItem[] = [
   { href: "/events", label: "Events" },
@@ -32,14 +37,30 @@ function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname.startsWith(href)
 }
 
+const linkClass =
+  "rounded-md px-3 py-2 text-sm transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+
 export function SiteHeader() {
   const pathname = usePathname()
+  const signInActive = isActive(pathname, "/login")
 
   return (
     <header className="border-b border-border/70">
+      {/*
+        First thing in the tab order and invisible until it has focus. Cheap to
+        add, and the difference between "tab past four links on every page" and
+        "tab once" for anyone driving this by keyboard or switch.
+      */}
+      <a
+        href="#content"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:ring-3 focus:ring-ring/50 focus:outline-none"
+      >
+        Skip to content
+      </a>
+
       <nav
         aria-label="Main"
-        className="mx-auto flex h-16 w-full max-w-3xl items-center gap-6 px-4"
+        className="mx-auto flex min-h-16 w-full max-w-3xl flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2"
       >
         <Link
           href="/"
@@ -55,7 +76,7 @@ export function SiteHeader() {
               href={item.href}
               aria-current={isActive(pathname, item.href) ? "page" : undefined}
               className={cn(
-                "rounded-md px-3 py-2 text-sm transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+                linkClass,
                 isActive(pathname, item.href)
                   ? "font-medium text-wa-ink"
                   : "text-muted-foreground hover:text-foreground"
@@ -66,17 +87,35 @@ export function SiteHeader() {
           ))}
 
           {/*
-           * Quiet on purpose — most visitors are members, not staff. No session
-           * lookup here: /admin is already gated by proxy.ts and requireStaff(),
-           * so an unauthenticated tap lands on /login, and skipping the check
-           * keeps every public page free of a per-request auth round trip.
-           */}
+            Where the site ends and your account begins. The rule is doing real
+            work: everything left of it is a page you can read without signing
+            in, everything right of it is about you and your device.
+          */}
+          <span
+            aria-hidden="true"
+            className="mx-1 hidden h-4 w-px bg-border sm:block"
+          />
+
+          {/*
+            Was "Staff", pointing at /admin, from when staff were the only
+            people with accounts. Members have their own area now, and /login
+            routes each of them to the right one — so the honest label is the
+            action, not the audience.
+          */}
           <Link
-            href="/admin"
-            className="rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            href="/login"
+            aria-current={signInActive ? "page" : undefined}
+            className={cn(
+              linkClass,
+              signInActive
+                ? "font-medium text-wa-ink"
+                : "text-muted-foreground hover:text-foreground"
+            )}
           >
-            Staff
+            Sign in
           </Link>
+
+          <ThemeToggle />
         </div>
       </nav>
     </header>

@@ -68,13 +68,13 @@ export async function POST(request: Request) {
 
   const { email, turnstileToken } = parsed.data
   const ip = clientIp(request.headers)
-  const ipHash = hashIp(ip)
+  const ipHash = hashIp(ip, "login")
 
   if (!(await verifyTurnstile(turnstileToken, ip))) {
     return NextResponse.json({ error: "verification_failed" }, { status: 403 })
   }
 
-  if (!(await checkRateLimit(ipHash))) {
+  if (!(await checkRateLimit(ipHash, "login"))) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 })
   }
 
@@ -92,9 +92,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "lookup_failed" }, { status: 500 })
   }
 
-  // Shares the sliding window with /api/lookup and /api/signup: someone
-  // probing one anonymous member-table endpoint must not get a fresh budget
-  // by switching to another.
+  // Recorded under the "login" bucket (the scope is folded into the hash), so
+  // sign-in attempts cannot exhaust the allowance event registration needs.
   await recordLookupAttempt(ipHash, email, data !== null)
 
   const status: CheckEmailStatus =

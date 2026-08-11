@@ -28,13 +28,13 @@ export async function POST(request: Request) {
 
   const { identifier, eventSlug, turnstileToken } = parsed.data
   const ip = clientIp(request.headers)
-  const ipHash = hashIp(ip)
+  const ipHash = hashIp(ip, "lookup")
 
   if (!(await verifyTurnstile(turnstileToken, ip))) {
     return NextResponse.json({ error: "verification_failed" }, { status: 403 })
   }
 
-  if (!(await checkRateLimit(ipHash))) {
+  if (!(await checkRateLimit(ipHash, "lookup"))) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 })
   }
 

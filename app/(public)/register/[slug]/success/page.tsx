@@ -52,7 +52,7 @@ export default async function RegistrationSuccessPage({
   const copy = PAYMENT_COPY[paymentState]
 
   return (
-    <main className="flex flex-1 items-center bg-muted/30 px-4 py-10">
+    <main id="content" tabIndex={-1} className="flex flex-1 items-center bg-muted/30 px-4 py-10">
       <div className="mx-auto w-full max-w-md">
         <Card>
           <CardContent className="flex flex-col items-center gap-4 text-center">

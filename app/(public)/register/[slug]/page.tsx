@@ -72,7 +72,7 @@ export default async function RegisterPage({
   const eventDate = formatDate(event.event_date)
 
   return (
-    <main className="flex-1 bg-muted/30 px-4 py-10">
+    <main id="content" tabIndex={-1} className="flex-1 bg-muted/30 px-4 py-10">
       <div className="mx-auto flex w-full max-w-md flex-col gap-6">
         <header className="flex flex-col gap-2 text-center">
           {/* The "MCGI WA" eyebrow that used to sit here is now the site

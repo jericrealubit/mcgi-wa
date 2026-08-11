@@ -16,7 +16,7 @@ export const metadata = { title: "Application received" }
  */
 export default function SignupSuccessPage() {
   return (
-    <main className="flex flex-1 items-center px-4 py-10 sm:py-14">
+    <main id="content" tabIndex={-1} className="flex flex-1 items-center px-4 py-10 sm:py-14">
       <div className="mx-auto w-full max-w-md">
         <Card>
           <CardContent className="flex flex-col items-center gap-4 text-center">

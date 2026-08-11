@@ -19,7 +19,7 @@ export const metadata = { title: "Join MCGI WA" }
  */
 export default function SignupPage() {
   return (
-    <main className="flex-1 px-4 py-10 sm:py-14">
+    <main id="content" tabIndex={-1} className="flex-1 px-4 py-10 sm:py-14">
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-8">
         <header className="flex flex-col gap-3 px-3">
           <Eyebrow className="text-muted-foreground">Membership</Eyebrow>

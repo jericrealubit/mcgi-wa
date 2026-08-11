@@ -19,7 +19,7 @@ export default async function HomePage() {
   const [feature, ...rest] = events
 
   return (
-    <main className="flex-1 px-4 py-10 sm:py-14">
+    <main id="content" tabIndex={-1} className="flex-1 px-4 py-10 sm:py-14">
       {/* Narrower than the 3xl chrome: a poster wants a portrait-ish column,
        * and 2xl keeps the headline's measure short enough to stay punchy. */}
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-12">

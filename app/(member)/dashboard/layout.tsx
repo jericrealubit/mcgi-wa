@@ -2,6 +2,7 @@ import Link from "next/link"
 import { Clock, IdCard, LayoutDashboard, UserRound } from "lucide-react"
 
 import { SignOutButton } from "@/components/auth/sign-out-button"
+import { ThemeToggle } from "@/components/theme-toggle"
 import { Card, CardContent } from "@/components/ui/card"
 import { Toaster } from "@/components/ui/sonner"
 import { requireRole } from "@/lib/auth"
@@ -73,7 +74,10 @@ export default async function MemberLayout({
                 )}
               </p>
 
-              <SignOutButton />
+              <div className="flex items-center gap-1">
+                <ThemeToggle />
+                <SignOutButton />
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -93,7 +97,10 @@ export default async function MemberLayout({
               {profile.public_digital_id ?? "Member"}
             </p>
           </div>
-          <SignOutButton />
+          <div className="flex shrink-0 items-center gap-1">
+            <ThemeToggle />
+            <SignOutButton />
+          </div>
         </header>
 
         {/*

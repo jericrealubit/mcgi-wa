@@ -14,7 +14,7 @@ export default async function EventsPage() {
   const events = data ?? []
 
   return (
-    <main className="flex-1 px-4 py-10 sm:py-14">
+    <main id="content" tabIndex={-1} className="flex-1 px-4 py-10 sm:py-14">
       {/* Same column as the home page — at 3xl the fee drifted so far from the
        * event name that a single row read as two unrelated things. */}
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-8">

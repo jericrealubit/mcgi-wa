@@ -104,13 +104,13 @@ export async function POST(request: Request) {
   } = parsed.data
 
   const ip = clientIp(request.headers)
-  const ipHash = hashIp(ip)
+  const ipHash = hashIp(ip, "signup")
 
   if (!(await verifyTurnstile(turnstileToken, ip))) {
     return NextResponse.json({ error: "verification_failed" }, { status: 403 })
   }
 
-  if (!(await checkRateLimit(ipHash))) {
+  if (!(await checkRateLimit(ipHash, "signup"))) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 })
   }
 
@@ -126,10 +126,9 @@ export async function POST(request: Request) {
     p_claimed_digital_id: claimedDigitalId ?? null,
   })
 
-  // Shares the sliding window with /api/lookup on purpose: both are anonymous
-  // endpoints that read or write the member table, and someone probing one
-  // should not get a fresh budget by switching to the other. `found` is false
-  // because nothing was looked up — the column records a hit, not an outcome.
+  // Recorded under the "signup" bucket, kept deliberately tight because every
+  // row here becomes something a human has to read. `found` is false because
+  // nothing was looked up — the column records a hit, not an outcome.
   await recordLookupAttempt(ipHash, email, false)
 
   if (error) {

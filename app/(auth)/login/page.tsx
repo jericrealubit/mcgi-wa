@@ -1,7 +1,9 @@
 import { LoginForm } from "@/components/auth/login-form"
 import { safeNextPath } from "@/lib/auth"
 
-export const metadata = { title: "Staff sign in" }
+// Was "Staff sign in", from when staff held the only accounts. Members sign in
+// here too now, and /auth/callback sends each of them to the right place.
+export const metadata = { title: "Sign in" }
 
 export default async function LoginPage({
   searchParams,
@@ -19,7 +21,7 @@ export default async function LoginPage({
           <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
             MCGI WA
           </p>
-          <h1 className="text-2xl font-medium text-balance">Staff sign in</h1>
+          <h1 className="text-2xl font-medium text-balance">Sign in</h1>
           <p className="text-sm text-muted-foreground text-pretty">
             Enter the email address on your member record and we&rsquo;ll send a
             one-time sign-in link. There is no password to remember.

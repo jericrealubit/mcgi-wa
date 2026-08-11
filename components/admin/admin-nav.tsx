@@ -15,6 +15,7 @@ import {
 } from "lucide-react"
 
 import { SignOutButton } from "@/components/auth/sign-out-button"
+import { ThemeToggle } from "@/components/theme-toggle"
 import { ROLE_LABELS, roleAtLeast } from "@/lib/roles"
 import type { AppRole } from "@/lib/types/database"
 import { cn } from "@/lib/utils"
@@ -122,7 +123,16 @@ export function AdminNav({ role, name }: AdminNavProps) {
           <p className="truncate text-sm font-medium">{name}</p>
           <p className="text-xs text-muted-foreground">{ROLE_LABELS[role]}</p>
         </div>
-        <SignOutButton />
+        {/*
+          Worth having on these screens rather than only on the public site:
+          check-in runs off a phone in a hall whose lighting nobody chose.
+          Icon-only, so the pair stays narrow enough to sit on one line at the
+          top of a 320px viewport.
+        */}
+        <div className="flex shrink-0 items-center gap-1">
+          <ThemeToggle />
+          <SignOutButton />
+        </div>
       </div>
 
       {/*
