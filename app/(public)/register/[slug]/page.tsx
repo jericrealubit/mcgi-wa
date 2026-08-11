@@ -75,9 +75,8 @@ export default async function RegisterPage({
     <main className="flex-1 bg-muted/30 px-4 py-10">
       <div className="mx-auto flex w-full max-w-md flex-col gap-6">
         <header className="flex flex-col gap-2 text-center">
-          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-            MCGI WA
-          </p>
+          {/* The "MCGI WA" eyebrow that used to sit here is now the site
+            * header's wordmark, a few pixels above — one of them had to go. */}
           <h1 className="text-2xl font-medium text-balance">{event.name}</h1>
           {event.description ? (
             <p className="text-sm text-muted-foreground text-pretty">

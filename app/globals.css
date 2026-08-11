@@ -7,7 +7,10 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  /* Was `var(--font-sans)` — self-referential, so it resolved to nothing and
+   * every `font-sans` element in the app fell back to the browser's default
+   * serif. The variable is defined by next/font in app/layout.tsx. */
+  --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -46,6 +49,13 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* Public site only — see the --wa-* block under :root. */
+  --color-wa-ink: var(--wa-ink);
+  --color-wa-sea: var(--wa-sea);
+  --color-wa-surf: var(--wa-surf);
+  --color-wa-wheat: var(--wa-wheat);
+  --font-display: var(--font-archivo);
 }
 
 :root {
@@ -81,6 +91,24 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+
+  /* ---------------------------------------------------------------------
+   * Public site palette.
+   *
+   * Scoped to the marketing-facing pages on purpose: --primary and the rest
+   * of the shadcn scale stay neutral, so the seven admin screens are not
+   * restyled by this. The Indian Ocean and the wheatbelt, both true of
+   * Western Australia.
+   *
+   * ACCESSIBILITY: --wa-wheat is ~2:1 on white and must NEVER carry text.
+   * It exists for the "on now" finder-pattern marker and nothing else; the
+   * words sit beside it in --wa-ink. --wa-sea is tuned to clear 4.5:1
+   * against white in both directions, so it can hold links and buttons.
+   * ------------------------------------------------------------------- */
+  --wa-ink: oklch(0.22 0.03 200);
+  --wa-sea: oklch(0.45 0.09 205);
+  --wa-surf: oklch(0.96 0.015 200);
+  --wa-wheat: oklch(0.78 0.11 85);
 }
 
 .dark {
@@ -115,6 +143,14 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+
+  /* Nothing sets .dark yet, but defining these now means a future theme
+   * toggle works without revisiting the public pages. --wa-sea lifts well
+   * above the dark surface; --wa-ink inverts to become the light text. */
+  --wa-ink: oklch(0.97 0.01 200);
+  --wa-sea: oklch(0.75 0.09 200);
+  --wa-surf: oklch(0.24 0.02 205);
+  --wa-wheat: oklch(0.8 0.11 85);
 }
 
 @layer base {
