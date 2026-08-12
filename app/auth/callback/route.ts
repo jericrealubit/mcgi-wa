@@ -1,20 +1,27 @@
 import { NextResponse, type NextRequest } from "next/server"
 
+import { resolveSignedInMember } from "@/lib/auth-gate"
 import { safeNextPath } from "@/lib/auth"
-import { isStaff } from "@/lib/roles"
 import { createClient } from "@/lib/supabase/server"
-import type { ProfileRow } from "@/lib/types/database"
 
 /**
- * Magic-link landing point: exchange the one-time code for a session, then
- * bind the auth.users row to the member profile it belongs to.
+ * OAuth / PKCE landing point: exchange the one-time code for a session, then
+ * run the shared membership gate.
  *
- * Failure always lands on /auth/auth-error with a short reason code. The raw
- * Supabase error is never forwarded — on a sign-in endpoint it would leak
- * whether an account exists and what state it is in.
+ * A signed-in non-member (any Google account not on a member record) is signed
+ * back out and sent to /auth/no-member — Google proves the address, not
+ * membership. The gate lives in lib/auth-gate.ts so this route and the OTP
+ * path apply identical rules.
+ *
+ * Failure lands on /auth/auth-error with a short reason. The raw Supabase error
+ * is never forwarded.
  */
 
-function errorRedirect(request: NextRequest, reason: string) {
+function redirectTo(request: NextRequest, path: string): NextResponse {
+  return NextResponse.redirect(new URL(path, request.nextUrl.origin))
+}
+
+function errorRedirect(request: NextRequest, reason: string): NextResponse {
   const url = new URL("/auth/auth-error", request.nextUrl.origin)
   url.searchParams.set("reason", reason)
   return NextResponse.redirect(url)
@@ -28,36 +35,27 @@ export async function GET(request: NextRequest) {
 
   const supabase = await createClient()
 
-  const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(
-    code
-  )
-
+  const { error: exchangeError } =
+    await supabase.auth.exchangeCodeForSession(code)
   if (exchangeError) return errorRedirect(request, "exchange_failed")
 
-  // SECURITY DEFINER, takes no arguments, reads the email from the verified
-  // JWT, and is idempotent — safe to call on every sign-in. Returns the
-  // profile id, or null when no member record matches.
-  const { data: profileId, error: linkError } =
-    await supabase.rpc("link_auth_user")
+  const gate = await resolveSignedInMember(supabase)
 
-  if (linkError) return errorRedirect(request, "link_failed")
-  if (!profileId) return errorRedirect(request, "no_profile")
+  if (gate.kind === "error") return errorRedirect(request, "link_failed")
 
-  // Where "home" is depends on who they are. Sending everyone to /admin was
-  // fine while only staff had accounts; now a member signing in would be
-  // bounced by requireStaff() to /no-access, having done nothing wrong.
-  //
-  // Read through the anon-key client, so RLS ("member reads own profile")
-  // applies — this returns the caller's own role or nothing.
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", profileId)
-    .maybeSingle<Pick<ProfileRow, "role">>()
+  if (gate.kind === "no_member") {
+    // Read the address before signing out, so the no-member page can name it.
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    const email = user?.email ?? ""
 
-  const home = isStaff(profile?.role) ? "/admin" : "/dashboard"
+    await supabase.auth.signOut()
 
-  return NextResponse.redirect(
-    new URL(next ?? home, request.nextUrl.origin)
-  )
+    const url = new URL("/auth/no-member", request.nextUrl.origin)
+    if (email) url.searchParams.set("email", email)
+    return NextResponse.redirect(url)
+  }
+
+  return redirectTo(request, next ?? gate.home)
 }

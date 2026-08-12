@@ -21,7 +21,7 @@ import { createAdminClient } from "@/lib/supabase/admin"
  * The scope is folded into the hash, so each endpoint gets an independent
  * bucket for free, with no schema change and no way to correlate the two.
  */
-export type RateScope = "lookup" | "signup" | "login"
+export type RateScope = "lookup" | "signup" | "login" | "otp"
 
 /**
  * Per-scope allowances. Tuned to the human behaviour behind each endpoint,
@@ -54,6 +54,15 @@ export const RATE_LIMITS: Record<
    * not a comfortable way to walk the membership roll.
    */
   login: { maxAttempts: 20, windowMinutes: 10 },
+
+  /**
+   * Sending a 6-digit sign-in code. Keyed per email AND per IP (two separate
+   * records per send), so neither one address nor one network can be used to
+   * spray codes. A member legitimately re-requesting a code a few times fits;
+   * the 60s cooldown (see RESEND_COOLDOWN_SECONDS in lib/otp.ts) is the tighter
+   * near-term guard, this window bounds the day.
+   */
+  otp: { maxAttempts: 15, windowMinutes: 10 },
 }
 
 /**
@@ -112,6 +121,21 @@ export function hashIp(ip: string | null, scope: RateScope): string {
 }
 
 /**
+ * Salted hash of an email, for per-email rate limiting.
+ *
+ * The email is lower-cased and trimmed first so "A@x.com" and "a@x.com " share
+ * one bucket — otherwise capitalising a letter would reset the limit. Stored in
+ * the same `ip_hash` column as the IP hashes; the scope prefix keeps the two
+ * kinds of key from ever colliding, and a raw address is never written.
+ */
+export function hashEmail(email: string, scope: RateScope): string {
+  const normalized = email.trim().toLowerCase()
+  return createHash("sha256")
+    .update(`${serverEnv().IP_HASH_SALT}:${scope}:email:${normalized}`)
+    .digest("hex")
+}
+
+/**
  * Sliding-window rate limit, backed by lookup_attempts.
  *
  * `ipHash` must come from hashIp() with the SAME scope passed here, or the
@@ -146,4 +170,32 @@ export async function recordLookupAttempt(
   await createAdminClient()
     .from("lookup_attempts")
     .insert({ ip_hash: ipHash, identifier: identifier.slice(0, 64), found })
+}
+
+/**
+ * Seconds since the most recent attempt recorded under `key`, or null if there
+ * is none in the window we look back over. Used to enforce the 60-second resend
+ * cooldown on sign-in codes: the caller compares this against
+ * RESEND_COOLDOWN_SECONDS and reports the remaining wait.
+ *
+ * Looks back one hour — long enough to cover any cooldown, short enough that the
+ * index on (ip_hash, attempted_at) keeps it cheap.
+ */
+export async function secondsSinceLastAttempt(
+  key: string
+): Promise<number | null> {
+  const since = new Date(Date.now() - 60 * 60_000).toISOString()
+
+  const { data, error } = await createAdminClient()
+    .from("lookup_attempts")
+    .select("attempted_at")
+    .eq("ip_hash", key)
+    .gte("attempted_at", since)
+    .order("attempted_at", { ascending: false })
+    .limit(1)
+    .maybeSingle<{ attempted_at: string }>()
+
+  if (error || !data) return null
+
+  return Math.floor((Date.now() - new Date(data.attempted_at).getTime()) / 1000)
 }
