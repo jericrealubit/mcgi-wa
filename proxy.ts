@@ -20,6 +20,27 @@ import { createServerClient } from "@supabase/ssr";
  * the /dashboard layout, backed by RLS in Postgres.
  */
 export default async function proxy(request: NextRequest) {
+  // Recover a sign-in code that landed on the wrong path.
+  //
+  // Supabase silently ignores an emailRedirectTo that is not in its Redirect
+  // URLs allow list and substitutes the project Site URL instead — no error,
+  // no warning. Because the Site URL is a bare origin, the magic link arrives
+  // as `/?code=...` and nothing handles it, so the member sees a broken page
+  // and their one-time code is wasted.
+  //
+  // Forwarding it to the real callback makes the link work regardless of which
+  // path Supabase decided to send it to. This is a safety net, NOT the fix:
+  // the Site URL and allow list still have to be correct, or the link goes to
+  // the wrong host entirely and never reaches this code.
+  const authCode = request.nextUrl.searchParams.get("code");
+
+  if (authCode && request.nextUrl.pathname !== "/auth/callback") {
+    const url = request.nextUrl.clone();
+    // Keep the query string intact — `code` is needed, and `next` may be too.
+    url.pathname = "/auth/callback";
+    return NextResponse.redirect(url);
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
