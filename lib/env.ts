@@ -10,13 +10,15 @@ const publicSchema = z.object({
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1),
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().optional(),
   /**
-   * Canonical public origin, e.g. https://mcgi-wa.vercel.app — no trailing path.
+   * Canonical public origin, e.g. https://mcgi.au — no trailing path.
    *
-   * Used to build the magic-link `emailRedirectTo`. Without it the link is
-   * built from whatever host served the form, so a preview deployment or an
-   * IP address mints a callback URL that is not in Supabase's allow list —
-   * and Supabase silently substitutes the project Site URL rather than
-   * raising an error. Pinning it keeps the allow list to a single entry.
+   * The single source of truth for every generated absolute URL (spec §4.6):
+   * the OAuth/OTP callback `redirectTo`, `metadataBase`, and the registration
+   * QR payloads. Without it those are built from whatever host served the
+   * request, so a preview deployment or an IP address mints a callback URL
+   * that is not in Supabase's allow list — and Supabase silently substitutes
+   * the project Site URL rather than raising an error. Pinning it keeps the
+   * allow list to a single entry.
    *
    * Optional: unset falls back to window.location.origin, which is correct
    * in local development.

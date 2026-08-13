@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Archivo, Geist, Geist_Mono } from "next/font/google"
 
 import { ThemeProvider } from "@/components/theme-provider"
+import { publicEnv } from "@/lib/env"
 
 import "./globals.css"
 
@@ -27,6 +28,12 @@ const archivo = Archivo({
 })
 
 export const metadata: Metadata = {
+  // Single source of truth for absolute metadata URLs (Open Graph, canonical).
+  // NEXT_PUBLIC_SITE_URL is the canonical origin (spec §4.6); the localhost
+  // fallback keeps `next build` and local dev working when it is unset.
+  metadataBase: new URL(
+    publicEnv.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
+  ),
   // `template` lets every page keep exporting a bare title — the admin screens
   // already do (`export const metadata = { title: "Dashboard" }`) and now
   // render as "Dashboard · MCGI WA" without touching any of them.

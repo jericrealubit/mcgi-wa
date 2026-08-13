@@ -74,6 +74,17 @@ Google returns `disallowed_useragent` and refuses OAuth inside embedded webviews
 
 Members should sign in once and stay signed in. Confirm cookie-based SSR sessions with a long-lived refresh token, and that session time-boxing isn't enabled in the dashboard. Verify a real refresh works after the access token expires — don't just trust the config.
 
+### 4.6 Domain migration and QR codes
+
+The app is moving to **`mcgi.au`**. Nothing has been printed yet, so QR codes can simply be regenerated against the new host — no back-compatibility burden.
+
+- Pick one canonical host (`mcgi.au` or `www.mcgi.au`, not both) and 308-redirect the other. Auth cookies are host-scoped; serving on both splits sessions.
+- Add `NEXT_PUBLIC_SITE_URL` and use it as the single source of truth for every generated absolute URL — QR payloads, `metadataBase`, OAuth `redirectTo`, email links. No host string should be hardcoded anywhere.
+- Find the registration QR generation code and confirm it builds its payload from that env var. Regenerate and re-issue whatever group servants are currently distributing.
+- `grep -rn "vercel.app"` across the repo and clear every hit.
+- Keep the `mcgi-wa.vercel.app` host redirecting to `mcgi.au` anyway. Links may already have been shared in group chats even though nothing is printed.
+- Sequence the domain switch and this auth rework into one deploy. Cookies don't transfer across hosts, so members get logged out once either way — make it once, not twice.
+
 ## 5. UI
 
 Follow `CLAUDE.md`: shadcn `base-nova` on **Base UI**. Do not paste Radix-based shadcn snippets. Add components with `npx shadcn@latest add <component>` and verify the OTP input component exists in that registry variant before depending on it; hand-write against Base UI's API if not.
@@ -121,12 +132,18 @@ Manual checklist:
 - [ ] Signed-in non-member can read nothing (RLS holds).
 - [ ] Event registration path still works with no session.
 - [ ] Session survives a browser restart.
+- [ ] A freshly generated QR resolves to `mcgi.au` and completes registration.
+- [ ] The non-canonical host and the old `vercel.app` host both redirect correctly.
 
 ## 8. Human-only steps — put these in a handoff note
 
 Things that must be done in a console, not in code. List them explicitly at the end with what to paste where:
 
-- Google Cloud: create OAuth client, configure the consent screen, add authorized redirect URIs (Supabase callback + app domain).
+- Vercel: add `mcgi.au`, set the canonical host, verify DNS.
+- Supabase: set Site URL to `https://mcgi.au` and add `https://mcgi.au/**` to Redirect URLs.
+- Cloudflare Turnstile: add `mcgi.au` to the widget's domain allowlist — it fails closed, and the sign-in form stops submitting without this.
+- Resend: verify `mcgi.au` with SPF, DKIM and DMARC; send from `noreply@mcgi.au`.
+- Google Cloud: create OAuth client, add `https://mcgi.au` to authorized JavaScript origins, and the Supabase callback URL to authorized redirect URIs. Add `mcgi.au` as an authorized domain on the consent screen.
 - **Publish the consent screen.** Left in testing mode it caps at 100 users and everyone else is refused.
 - Supabase: enable the Google provider, paste client ID and secret.
 - Supabase: edit the Magic Link email template to `{{ .Token }}`.
