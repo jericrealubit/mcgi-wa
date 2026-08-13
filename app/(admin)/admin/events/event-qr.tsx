@@ -25,6 +25,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
+import { publicEnv } from "@/lib/env"
 import type { EventStatus } from "@/lib/types/database"
 
 /**
@@ -138,10 +139,17 @@ export function EventQr({ slug, name, status, baseUrl }: EventQrProps) {
   const [copied, setCopied] = useState(false)
   const [busy, setBusy] = useState(false)
 
-  // No `window` during render: useOrigin() returns "" on the server and on the
-  // hydrating client, then the real origin. An explicit baseUrl wins outright.
+  // Origin precedence (spec §4.6 — NEXT_PUBLIC_SITE_URL is the single source of
+  // truth for QR payloads): an explicit baseUrl wins, then the canonical env
+  // origin (a build-time constant, so it is set on the very first render — the
+  // printed code is deterministic in production), then the browser origin as a
+  // dev-only fallback when the env var is unset. useOrigin() returns "" on the
+  // server and hydrating client, then the real origin.
   const browserOrigin = useOrigin()
-  const origin = normaliseOrigin(baseUrl) || browserOrigin
+  const origin =
+    normaliseOrigin(baseUrl) ||
+    normaliseOrigin(publicEnv.NEXT_PUBLIC_SITE_URL) ||
+    browserOrigin
 
   useEffect(() => {
     if (!copied) return

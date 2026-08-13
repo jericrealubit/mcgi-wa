@@ -13,9 +13,16 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
+import { publicEnv } from "@/lib/env"
 
 /** Nothing to subscribe to — the origin cannot change without a navigation. */
 const noopSubscribe = () => () => {}
+
+/** Trailing slashes would produce `https://host//register/slug`. */
+function normaliseOrigin(value: string | undefined): string {
+  if (!value) return ""
+  return value.trim().replace(/\/+$/, "")
+}
 
 /**
  * The page's origin, without touching `window` during server render.
@@ -48,7 +55,11 @@ export function EventQrDialog({
   slug: string
   eventName: string
 }) {
-  const origin = useOrigin()
+  // Prefer the canonical env origin (spec §4.6 — single source of truth for QR
+  // payloads), available on the first render; fall back to the browser origin
+  // in local dev where NEXT_PUBLIC_SITE_URL is unset.
+  const browserOrigin = useOrigin()
+  const origin = normaliseOrigin(publicEnv.NEXT_PUBLIC_SITE_URL) || browserOrigin
   const url = origin ? `${origin}/register/${slug}` : ""
 
   return (
