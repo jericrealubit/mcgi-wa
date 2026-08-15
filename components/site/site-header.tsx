@@ -2,8 +2,17 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { Menu } from "lucide-react"
 
 import { ThemeToggle } from "@/components/theme-toggle"
+import { Button } from "@/components/ui/button"
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet"
 import { useScrolled } from "@/hooks/use-scrolled"
 import { cn } from "@/lib/utils"
 
@@ -22,11 +31,6 @@ export type SiteNavItem = {
  *
  * These are places on the site. "Sign in" is deliberately NOT one of them — it
  * is an account action, and the header keeps the two apart (see below).
- *
- * Still deliberately no hamburger menu: a menu that hides two items behind a
- * tap is worse than showing them. On a 320px screen the bar wraps to a second
- * line instead, which costs a few pixels and hides nothing. Revisit when this
- * list passes four.
  */
 export const SITE_NAV_ITEMS: readonly SiteNavItem[] = [
   { href: "/about", label: "About" },
@@ -79,7 +83,7 @@ export function SiteHeader() {
           MCGI WA
         </Link>
 
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto hidden items-center gap-1 sm:flex">
           {SITE_NAV_ITEMS.map((item) => (
             <Link
               key={item.href}
@@ -101,10 +105,7 @@ export function SiteHeader() {
             work: everything left of it is a page you can read without signing
             in, everything right of it is about you and your device.
           */}
-          <span
-            aria-hidden="true"
-            className="mx-1 hidden h-4 w-px bg-border sm:block"
-          />
+          <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
 
           {/*
             Was "Staff", pointing at /admin, from when staff were the only
@@ -126,6 +127,79 @@ export function SiteHeader() {
           </Link>
 
           <ThemeToggle />
+        </div>
+
+        <div className="ml-auto flex items-center gap-1 sm:hidden">
+          <Sheet>
+            <SheetTrigger
+              render={
+                <Button variant="ghost" size="icon" aria-label="Open menu">
+                  <Menu />
+                </Button>
+              }
+            />
+
+            <SheetContent side="right" className="gap-0 p-4">
+              <SheetTitle className="sr-only">Menu</SheetTitle>
+
+              <nav
+                aria-label="Main"
+                className="mt-8 flex flex-col items-start gap-1"
+              >
+                {SITE_NAV_ITEMS.map((item) => (
+                  <SheetClose
+                    key={item.href}
+                    nativeButton={false}
+                    render={
+                      <Link
+                        href={item.href}
+                        aria-current={
+                          isActive(pathname, item.href) ? "page" : undefined
+                        }
+                        className={cn(
+                          linkClass,
+                          "block w-full",
+                          isActive(pathname, item.href)
+                            ? "font-medium text-wa-ink"
+                            : "text-muted-foreground hover:text-foreground"
+                        )}
+                      />
+                    }
+                  >
+                    {item.label}
+                  </SheetClose>
+                ))}
+
+                <span
+                  aria-hidden="true"
+                  className="my-1 h-px w-full bg-border"
+                />
+
+                <SheetClose
+                  nativeButton={false}
+                  render={
+                    <Link
+                      href="/login"
+                      aria-current={signInActive ? "page" : undefined}
+                      className={cn(
+                        linkClass,
+                        "block w-full",
+                        signInActive
+                          ? "font-medium text-wa-ink"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    />
+                  }
+                >
+                  Sign in
+                </SheetClose>
+
+                <div className="mt-2">
+                  <ThemeToggle withLabel />
+                </div>
+              </nav>
+            </SheetContent>
+          </Sheet>
         </div>
       </nav>
     </header>
