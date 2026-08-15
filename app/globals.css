@@ -4,6 +4,73 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Footer attribution flame + the two smoke puffs. Timing is deliberately
+   untouched from the original: one 1.8s beat, an ~80ms lag between the flare
+   and the puff launch so the flame reads as *blowing* the smoke, puff flight
+   of exactly three beats so a puff leaves on every flare without drifting. */
+@theme {
+  --animate-flame: flame-flicker 1.8s infinite ease-in-out;
+  --animate-smoke-1: smoke-rise 5.4s infinite ease-out 0.31s;
+  --animate-smoke-2: smoke-rise 5.4s infinite ease-out 2.11s;
+  --animate-smoke-3: smoke-rise 5.4s infinite ease-out 3.91s;
+
+  @keyframes flame-flicker {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scaleY(1) scaleX(1) rotate(-1deg);
+      filter: drop-shadow(0 0 8px rgb(232 66 10 / 0.95))
+        drop-shadow(0 0 16px rgb(255 150 40 / 0.7));
+    }
+    6% {
+      opacity: 0.55;
+      transform: scaleY(0.82) scaleX(1.1) rotate(1deg);
+      filter: drop-shadow(0 0 5px rgb(255 150 40 / 0.8));
+    }
+    13% {
+      opacity: 1;
+      transform: scaleY(1.3) scaleX(0.92) rotate(-2deg);
+      filter: drop-shadow(0 0 18px rgb(232 66 10 / 1))
+        drop-shadow(0 0 34px rgb(255 120 30 / 0.9));
+    }
+    26% {
+      opacity: 0.8;
+      transform: scaleY(0.95) scaleX(1.04) rotate(2deg);
+      filter: drop-shadow(0 0 10px rgb(232 66 10 / 0.9))
+        drop-shadow(0 0 18px rgb(255 150 40 / 0.7));
+    }
+    45% {
+      opacity: 0.95;
+      transform: scaleY(1.08) scaleX(0.98) rotate(-2deg);
+      filter: drop-shadow(0 0 12px rgb(232 66 10 / 0.95))
+        drop-shadow(0 0 20px rgb(255 150 40 / 0.6));
+    }
+  }
+
+  @keyframes smoke-rise {
+    0% {
+      opacity: 0;
+      transform: translateY(0) scale(0.5) rotate(0deg);
+    }
+    6% {
+      opacity: 0.95;
+      transform: translateY(-6px) scale(0.75) rotate(2deg);
+    }
+    30% {
+      opacity: 0.6;
+      transform: translateY(-28px) scale(1.3) rotate(7deg);
+    }
+    60% {
+      opacity: 0.32;
+      transform: translateY(-50px) scale(1.9) rotate(12deg);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-72px) scale(2.6) rotate(18deg);
+    }
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -56,6 +123,14 @@
   --color-wa-surf: var(--wa-surf);
   --color-wa-wheat: var(--wa-wheat);
   --font-display: var(--font-archivo);
+
+  /* Footer signature badge only — see the block under :root. */
+  --color-hivis: var(--hivis);
+  --color-hivis-text: var(--hivis-text);
+  --color-source: var(--source);
+  --color-smoke: var(--smoke);
+  --color-line-strong: var(--line-strong);
+  --color-paper: var(--paper);
 }
 
 :root {
@@ -109,6 +184,15 @@
   --wa-sea: oklch(0.45 0.09 205);
   --wa-surf: oklch(0.96 0.015 200);
   --wa-wheat: oklch(0.78 0.11 85);
+
+  /* Footer signature badge only. --source and --paper reuse the site's
+   * existing link/cobalt and card tokens rather than duplicating them. */
+  --hivis: oklch(0.6 0.19 40);
+  --hivis-text: oklch(0.52 0.17 35);
+  --source: var(--wa-sea);
+  --smoke: oklch(0.65 0.01 90);
+  --line-strong: oklch(0.75 0 0);
+  --paper: var(--card);
 }
 
 .dark {
@@ -151,6 +235,14 @@
   --wa-sea: oklch(0.75 0.09 200);
   --wa-surf: oklch(0.24 0.02 205);
   --wa-wheat: oklch(0.8 0.11 85);
+
+  /* Footer signature badge only — lightened for the dark ground. */
+  --hivis: oklch(0.68 0.19 40);
+  --hivis-text: oklch(0.72 0.17 40);
+  --source: var(--wa-sea);
+  --smoke: oklch(0.75 0.01 90);
+  --line-strong: oklch(0.35 0 0);
+  --paper: var(--card);
 }
 
 @layer base {

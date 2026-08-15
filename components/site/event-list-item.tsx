@@ -17,7 +17,7 @@ export function EventListItem({ event }: { event: PublicEvent }) {
     <li>
       <Link
         href={`/register/${event.registration_slug}`}
-        className="group flex items-center gap-4 rounded-lg border border-transparent px-3 py-4 transition-colors hover:border-border hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        className="group flex items-center gap-4 rounded-lg border border-transparent px-3 py-4 transition-[background-color,border-color,box-shadow] hover:border-border hover:bg-muted/50 hover:shadow-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       >
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="font-medium text-pretty">{event.name}</span>

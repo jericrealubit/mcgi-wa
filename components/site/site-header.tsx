@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 
 import { ThemeToggle } from "@/components/theme-toggle"
+import { useScrolled } from "@/hooks/use-scrolled"
 import { cn } from "@/lib/utils"
 
 export type SiteNavItem = {
@@ -28,6 +29,7 @@ export type SiteNavItem = {
  * list passes four.
  */
 export const SITE_NAV_ITEMS: readonly SiteNavItem[] = [
+  { href: "/about", label: "About" },
   { href: "/events", label: "Events" },
   { href: "/signup", label: "Join" },
 ]
@@ -43,9 +45,17 @@ const linkClass =
 export function SiteHeader() {
   const pathname = usePathname()
   const signInActive = isActive(pathname, "/login")
+  const scrolled = useScrolled()
 
   return (
-    <header className="border-b border-border/70">
+    <header
+      className={cn(
+        "sticky top-0 z-40 border-b backdrop-blur-md transition-[background-color,box-shadow,border-color] duration-200 supports-[backdrop-filter]:bg-background/70",
+        scrolled
+          ? "border-border bg-background/95 shadow-sm"
+          : "border-border/70 bg-background/80"
+      )}
+    >
       {/*
         First thing in the tab order and invisible until it has focus. Cheap to
         add, and the difference between "tab past four links on every page" and

@@ -77,7 +77,9 @@ export default async function RegisterPage({
         <header className="flex flex-col gap-2 text-center">
           {/* The "MCGI WA" eyebrow that used to sit here is now the site
             * header's wordmark, a few pixels above — one of them had to go. */}
-          <h1 className="text-2xl font-medium text-balance">{event.name}</h1>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-balance text-wa-ink">
+            {event.name}
+          </h1>
           {event.description ? (
             <p className="text-sm text-muted-foreground text-pretty">
               {event.description}

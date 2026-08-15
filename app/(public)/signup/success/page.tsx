@@ -16,13 +16,24 @@ export const metadata = { title: "Application received" }
  */
 export default function SignupSuccessPage() {
   return (
-    <main id="content" tabIndex={-1} className="flex flex-1 items-center px-4 py-10 sm:py-14">
+    <main
+      id="content"
+      tabIndex={-1}
+      className="flex flex-1 items-center bg-muted/30 px-4 py-10 sm:py-14"
+    >
       <div className="mx-auto w-full max-w-md">
-        <Card>
+        <Card className="shadow-sm">
           <CardContent className="flex flex-col items-center gap-4 text-center">
-            <MailCheck className="size-12 text-emerald-600 dark:text-emerald-400" />
+            <span className="flex size-14 items-center justify-center rounded-full bg-emerald-500/10">
+              <MailCheck
+                className="size-7 text-emerald-700 dark:text-emerald-400"
+                aria-hidden="true"
+              />
+            </span>
 
-            <h1 className="text-xl font-medium">We&rsquo;ve got your details</h1>
+            <h1 className="font-display text-xl font-bold tracking-tight text-wa-ink">
+              We&rsquo;ve got your details
+            </h1>
 
             <p className="text-sm text-pretty text-muted-foreground">
               A group servant will review your application and get in touch on
@@ -37,7 +48,7 @@ export default function SignupSuccessPage() {
 
             <Link
               href="/events"
-              className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+              className="rounded-sm text-sm text-wa-sea underline underline-offset-4 hover:no-underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
             >
               See what&rsquo;s coming up
             </Link>
